@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>System Design Quest</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Russo+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ============ WORLD MAP (landing page) ============ -->
+  <section id="screen-map" class="screen active">
+    <header class="hero">
+      <canvas id="hero-canvas" aria-hidden="true"></canvas>
+      <div class="hero-stripes" aria-hidden="true"></div>
+      <div class="hero-inner">
+        <div class="hero-top">
+          <div class="brand">🧭 SDQ</div>
+          <div class="map-actions">
+            <button id="btn-deck" class="btn glass">🃏 Concept deck</button>
+            <button id="btn-reset-progress" class="btn glass ghost">Reset</button>
+          </div>
+        </div>
+        <div class="hero-main">
+          <div class="hero-text">
+            <div class="hero-kicker">Season 1 · Worlds 1–6</div>
+            <h1 class="hero-title"><span>System Design</span><span class="q">Quest</span></h1>
+            <p class="hero-tag">Build it. <b>Break it.</b> Fix it. <b class="hl">Get hired.</b></p>
+            <button id="btn-play" class="play-btn"><span class="play-icon">▶</span><span class="play-text"><span class="play-label">Play</span><span id="play-next" class="play-next"></span></span></button>
+          </div>
+          <div class="player-card" id="player-card"></div>
+        </div>
+      </div>
+    </header>
+    <div id="worlds"></div>
+    <footer class="map-foot muted tiny">Progress is saved in this browser. More coming soon. 🚧</footer>
+  </section>
+
+  <!-- ============ LEVEL ============ -->
+  <section id="screen-level" class="screen">
+    <header class="lvl-top">
+      <button id="btn-back" class="btn ghost">← Map</button>
+      <div class="lvl-title"><span id="lvl-num" class="pill"></span><span id="lvl-name"></span></div>
+      <div id="meters" class="meters"></div>
+      <div class="speed" title="Simulation speed">
+        <button class="btn small" data-speed="0.25" title="Slow motion">🐢</button>
+        <button class="btn small on" data-speed="1">1×</button>
+        <button class="btn small" data-speed="2">2×</button>
+      </div>
+    </header>
+    <div class="lvl-body">
+      <aside class="toolbox">
+        <h3>Toolbox</h3>
+        <p class="tiny muted">Drag a part onto the canvas, or click it.</p>
+        <div id="tools"></div>
+        <div class="side-btns">
+          <button id="btn-brief" class="btn">📜 Brief</button>
+          <button id="btn-hint" class="btn">💡 Hint</button>
+          <button id="btn-reset-design" class="btn ghost">↺ Start over</button>
+        </div>
+      </aside>
+      <main class="stage">
+        <div id="coach" class="coach"></div>
+        <div class="canvas-wrap">
+          <svg id="canvas" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet"></svg>
+          <div id="banner" class="banner"></div>
+        </div>
+        <div class="runbar">
+          <button id="btn-run" class="btn primary big">▶ Run</button>
+          <div class="progress"><div id="progress-fill"></div></div>
+          <span id="time-left" class="muted"></span>
+        </div>
+      </main>
+      <aside class="goals">
+        <h3>Goals</h3>
+        <ul id="goal-list"></ul>
+        <h3>Traffic</h3>
+        <ul id="traffic-list"></ul>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ CONCEPT DECK ============ -->
+  <section id="screen-deck" class="screen">
+    <header class="map-top">
+      <button id="btn-deck-back" class="btn ghost">← Map</button>
+      <div class="logo">🃏 Concept deck</div>
+      <div></div>
+    </header>
+    <p class="map-intro">Every idea you learn is saved here. The bar shows how strong each one is. It slowly fades if you don't practise, and a 🔁 means it's time for a review.</p>
+    <div id="deck" class="deck"></div>
+  </section>
+
+  <!-- ============ BOSS ============ -->
+  <section id="screen-boss" class="screen">
+    <header class="map-top">
+      <button id="btn-boss-back" class="btn ghost">← Map</button>
+      <div class="logo" id="boss-title">Boss</div>
+      <div id="boss-steps" class="boss-steps"></div>
+    </header>
+    <div id="boss-body" class="boss-body"></div>
+  </section>
+
+  <!-- ============ MODAL ============ -->
+  <div id="modal" class="modal hidden"><div class="modal-card" id="modal-card"></div></div>
+  <div id="toast" class="toast"></div>
+
+  <!-- Game data (edit these files to change levels and text) -->
+  <script src="js/data/components.js"></script>
+  <script src="js/data/concepts.js"></script>
+  <script src="js/data/levels.js"></script>
+  <script src="js/data/bosses.js"></script>
+  <script src="js/data/realworld.js"></script>
+  <script src="js/data/mocks.js"></script>
+  <!-- Game engine -->
+  <script src="js/storage.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/editor.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/boss.js"></script>
+  <script src="js/hero.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
