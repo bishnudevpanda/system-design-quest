@@ -375,6 +375,7 @@ window.SDQ = window.SDQ || {};
         return this.toast(msg);
       }
       this.design.edges.push({ from: fromId, to: toId });
+      SDQ.Sfx && SDQ.Sfx.play("link");
       this.render();
       this.changed();
     }
@@ -402,6 +403,7 @@ window.SDQ = window.SDQ || {};
         y: clamp(pos.y, H / 2 + 22, VIEW_H - H / 2 - 22)
       };
       this.design.nodes.push(n);
+      SDQ.Sfx && SDQ.Sfx.play("drop");
       this.sel = { kind: "node", id };
       this.render();
       this.changed();
@@ -421,6 +423,7 @@ window.SDQ = window.SDQ || {};
       if (target.addons.includes(type)) return this.toast(`That ${what} already has it.`);
       if (def.excludes) target.addons = target.addons.filter(a => !def.excludes.includes(a));
       target.addons.push(type);
+      SDQ.Sfx && SDQ.Sfx.play("drop");
       this.toast(`${def.icon} ${def.name} added to the ${SDQ.COMPONENTS[target.type].name.toLowerCase()}! (Click the badge to remove it.)`);
       this.render();
       this.changed();

@@ -99,6 +99,18 @@ window.SDQ = window.SDQ || {};
       return { score, count: last.length, weakest };
     },
 
-    reset() { data = blank(); save(); }
+    setSetting(k, v) { data.settings = data.settings || {}; data.settings[k] = v; save(); },
+
+    // side quests: { levelId: { done, score, at } }
+    quest(id) { return (data.quests || {})[id] || {}; },
+    finishQuest(id, score) {
+      data.quests = data.quests || {};
+      const prev = data.quests[id] || {};
+      data.quests[id] = { done: prev.done || score >= 2, score: Math.max(prev.score || 0, score), at: Date.now() };
+      save();
+    },
+    questCount() { return Object.values(data.quests || {}).filter(q => q.done).length; },
+
+    reset() { data = Object.assign(blank(), { settings: data.settings || {} }); save(); }
   };
 })();

@@ -176,6 +176,7 @@ window.SDQ = window.SDQ || {};
         <div><b>${total}</b><span>⭐ / ${maxStars}</span></div>
         <div><b>${done}</b><span>levels / ${order.length}</span></div>
         <div><b>${SDQ.Save.data.cards.length}</b><span>🃏 cards</span></div>
+        <div><b>${SDQ.Save.questCount()}</b><span>🎖️ badges</span></div>
       </div>`;
 
     // play button
@@ -607,6 +608,8 @@ window.SDQ = window.SDQ || {};
       this.updateCoach();
       this.last = performance.now();
       this.goalTimer = 0;
+      this.sfxCrashes = 0;
+      SDQ.Sfx && SDQ.Sfx.play("whoosh");
       const loop = (now) => {
         if (!this.sim) return;
         const dt = Math.min(0.05, (now - this.last) / 1000);
@@ -616,7 +619,8 @@ window.SDQ = window.SDQ || {};
         this.editor.spawn(sim.newDots.splice(0));
         this.editor.animate(dt, this.speed);
         this.editor.updateLive(sim);
-        for (const b of sim.banners.splice(0)) this.banner(b.text, b.bad);
+        for (const b of sim.banners.splice(0)) { this.banner(b.text, b.bad); if (!/crashed/.test(b.text)) SDQ.Sfx && SDQ.Sfx.play(b.bad ? "alarm" : "whoosh"); }
+        this.sounds(sim);
         this.goalTimer += dt;
         if (this.goalTimer > 0.25) {
           this.goalTimer = 0;
@@ -645,6 +649,17 @@ window.SDQ = window.SDQ || {};
       this.renderGoals(null);
       this.updateCoach();
       if (!silent) toast("Stopped. Change your design and press ▶ Run again.");
+    },
+
+    // sound effects for what's happening in the simulation
+    sounds(sim) {
+      if (!SDQ.Sfx) return;
+      if (sim.stats.crashes > this.sfxCrashes) { this.sfxCrashes = sim.stats.crashes; SDQ.Sfx.play("crash"); return; }
+      for (const n of Object.values(sim.nodes)) {
+        if (n.role === "client" || n.role === "worker") continue;
+        if (n.util > 1.05 && !n.sfxHot) { n.sfxHot = true; SDQ.Sfx.play("alarm"); }
+        else if (n.util < 0.9) n.sfxHot = false;
+      }
     },
 
     banner(text, bad) {
@@ -737,6 +752,7 @@ window.SDQ = window.SDQ || {};
     },
 
     failModal(res, m) {
+      SDQ.Sfx && SDQ.Sfx.play("fail");
       const diag = this.diagnose(m, res).map(d => `<div class="diag">${d}</div>`).join("") || `<div class="diag">Some goals weren't met yet.</div>`;
       const card = openModal(`<div class="kicker">Not quite yet</div><h2>Almost there! 💪</h2>
         <p>Here's what went wrong:</p>${diag}
@@ -751,6 +767,7 @@ window.SDQ = window.SDQ || {};
     successModal(res, m) {
       const lvl = this.level;
       const stars = res.stars;
+      SDQ.Sfx && SDQ.Sfx.play("chime");
       const row = (ok, text) => `<li>${ok ? "✅" : "❌"} ${text}</li>`;
       const bonusTxt = (lvl.bonus || []).map(b => b.label).join(", ");
       if (this.opts.onDone) {
@@ -782,8 +799,12 @@ window.SDQ = window.SDQ || {};
 
     afterLevel(nxt) {
       const info = nxt && itemInfo(nxt);
+      const quest = SDQ.Quests && SDQ.Quests.offerFor(this.id);
       const card = openModal(`<h2>Nice work! 🙌</h2><p>The <b>${SDQ.CONCEPTS[this.level.concept].term}</b> card was added to your concept deck.</p>
+        ${quest ? `<div class="quest-offer"><div><b>🎬 Optional side quest</b><br><span class="tiny">${esc(quest.hook)} ${quest.video ? "A short video by " + esc(quest.video.creator) : "A short reading"}, then 3 quick questions for a 🎖️ badge.</span></div><button class="btn" data-a="quest">Start side quest</button></div>` : ""}
         <div class="actions"><button class="btn" data-a="map">Back to map</button>${info ? `<button class="btn primary" data-a="next">Next: ${esc(info.title)} ➜</button>` : ""}</div>`);
+      const qb = card.querySelector('[data-a="quest"]');
+      if (qb) qb.onclick = () => { closeModal(); this.leave(true); SDQ.Quests.open(this.id, "map"); };
       card.querySelector('[data-a="map"]').onclick = () => { closeModal(); this.leave(); };
       const nb = card.querySelector('[data-a="next"]');
       if (nb) nb.onclick = () => { closeModal(); openItem(nxt); };

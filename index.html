@@ -19,6 +19,7 @@
         <div class="hero-top">
           <div class="brand">🧭 SDQ</div>
           <div class="map-actions">
+            <button id="btn-quests" class="btn glass">🎬 Side quests</button>
             <button id="btn-deck" class="btn glass">🃏 Concept deck</button>
             <button id="btn-reset-progress" class="btn glass ghost">Reset</button>
           </div>
@@ -93,6 +94,16 @@
     <div id="deck" class="deck"></div>
   </section>
 
+  <!-- ============ SIDE QUESTS ============ -->
+  <section id="screen-quests" class="screen">
+    <header class="map-top">
+      <button id="btn-quests-back" class="btn ghost">← Map</button>
+      <div class="logo">🎬 Side quests</div>
+      <div></div>
+    </header>
+    <div id="quests" class="quests"></div>
+  </section>
+
   <!-- ============ BOSS ============ -->
   <section id="screen-boss" class="screen">
     <header class="map-top">
@@ -114,12 +125,15 @@
   <script src="js/data/bosses.js"></script>
   <script src="js/data/realworld.js"></script>
   <script src="js/data/mocks.js"></script>
+  <script src="js/data/sidequests.js"></script>
   <!-- Game engine -->
   <script src="js/storage.js"></script>
+  <script src="js/sfx.js"></script>
   <script src="js/sim.js"></script>
   <script src="js/editor.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/boss.js"></script>
+  <script src="js/quests.js"></script>
   <script src="js/hero.js"></script>
   <script src="js/main.js"></script>
 </body>

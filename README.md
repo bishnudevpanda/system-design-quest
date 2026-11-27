@@ -88,7 +88,11 @@ World 6 mock interviews run against a clock: you type your own clarifying questi
 
 Levels 2.2, 2.6 and 2.7 show as "coming later" on the map. They never block progress.
 
-**Not built yet (planned):** side quests (videos + quizzes, waiting on picking the videos), the AI interviewer (the boss interviews and mocks check typed answers for key ideas for now, because the game runs offline).
+**Side quests:** 12 optional extras (🎬 Side quests button on the map, or offered after a level): a short YouTube video played in the standard player with the creator credited (plus a "Watch on YouTube" link), free reading links, and a 3-question quiz that earns a 🎖️ badge. Edit them in `js/data/sidequests.js`. YouTube usually only plays embedded videos on the online version; when you open the game from your computer, use "Watch on YouTube".
+
+**Sound:** every sound is generated in the browser (no sound files). The 🔊 button in the bottom-left corner mutes it, and the setting is remembered.
+
+**Not built yet (planned):** the AI interviewer (the boss interviews and mocks check typed answers for key ideas for now, because the game runs offline).
 
 The landing page uses the free "Russo One" font from Google Fonts when you're online; offline it falls back to a standard bold font, and everything still works.
 
@@ -120,8 +124,11 @@ system-design-quest/
     │   ├── levels.js     ← every level: story, goals, budget, hints
     │   ├── bosses.js     ← boss interviews (Worlds 1 to 4)
     │   ├── realworld.js  ← World 5 real-world bosses
-    │   └── mocks.js      ← World 6 mock interviews + design-based follow-up questions
+    │   ├── mocks.js      ← World 6 mock interviews + design-based follow-up questions
+    │   └── sidequests.js ← side quest videos, links and quizzes
     ├── storage.js        ← saving progress + concept strength scores
+    ├── sfx.js            ← sound effects (made in the browser) + mute button
+    ├── quests.js         ← side quest screens and quizzes
     ├── sim.js            ← the traffic simulation
     ├── editor.js         ← the drag-and-drop canvas
     ├── ui.js             ← screens, level flow, star scoring

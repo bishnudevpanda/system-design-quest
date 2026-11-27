@@ -406,6 +406,7 @@ window.SDQ = window.SDQ || {};
       const prev = SDQ.Save.level(this.id).stars || 0;
       SDQ.Save.complete(this.id, stars);
       SDQ.Save.practise(this.boss.concept, this.boss.difficulty || 1000, avg >= 0.6 ? 1 : 0.5, 1);
+      SDQ.Sfx && SDQ.Sfx.play(stars >= 2 ? "levelup" : "chime");
       const rows = scored.map(r => `<tr><td>${AREA_NAMES[r.area] || r.area}<br><span class="tiny muted">${r.title}</span></td><td>${Math.round(r.score * 5)} / 5</td></tr>`).join("");
       const verdict = this.boss.mini
         ? (stars === 3 ? "Spot on! 🎯 Your numbers and your design matched." : stars === 2 ? "Good estimates. A few numbers to tighten up. 👍" : "Napkin maths takes practice. Try again! 💪")
@@ -459,6 +460,7 @@ window.SDQ = window.SDQ || {};
     SDQ.Save.complete(this.id, stars);
     SDQ.Save.practise(this.boss.concept, this.boss.difficulty || 1000, avg >= 0.6 ? 1 : 0.5, 1);
     SDQ.Save.addMock({ id: this.id, at: Date.now(), areas });
+    SDQ.Sfx && SDQ.Sfx.play(stars >= 2 ? "levelup" : "fail");
 
     // coaching notes
     const notes = this.notes.slice();

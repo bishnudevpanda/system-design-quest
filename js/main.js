@@ -6,6 +6,9 @@
   SDQ.Level.init();
 
   $("#btn-deck").onclick = () => { SDQ.UI.renderDeck(); SDQ.UI.showScreen("screen-deck"); };
+  $("#btn-quests").onclick = () => { SDQ.Quests.renderList(); SDQ.UI.showScreen("screen-quests"); };
+  $("#btn-quests-back").onclick = () => { SDQ.UI.renderMap(); SDQ.UI.showScreen("screen-map"); };
+  SDQ.Sfx.init();
   $("#btn-deck-back").onclick = () => { SDQ.UI.renderMap(); SDQ.UI.showScreen("screen-map"); };
   $("#btn-reset-progress").onclick = () => SDQ.UI.confirmModal(
     "Reset all progress?", "This clears your stars, designs and concept cards on this computer. It can't be undone.", "Reset",
