@@ -1,14 +1,18 @@
 // ============================================================
-// LANDING PAGE ANIMATION: a living network behind the title.
-// Little servers, glowing request packets racing between them,
-// and the odd overload "pop". Purely decorative.
+// LANDING PAGE ANIMATION: a living architecture diagram behind
+// the title. Labelled parts (LB, API, DB...), request packets
+// flowing between them, and the odd failed request. It also
+// feeds the small telemetry strip under the hero. Decorative.
 // ============================================================
 window.SDQ = window.SDQ || {};
 
 (function () {
-  const ICONS = ["🖥️", "🗄️", "⚡", "🚦", "📱", "🌐", "📬", "🪣"];
-  const COLORS = ["#38bdf8", "#a78bfa", "#fbbf24", "#34d399", "#f472b6"];
+  const LABELS = ["CDN", "LB", "API", "API", "CACHE", "DB", "QUEUE", "WORKER", "S3", "DNS", "API", "REPLICA"];
+  const FLOW = "#5cc8e8", FAULT = "#ff5d5d", SIGNAL = "#ffb547";
+  const MONO = '500 10.5px "IBM Plex Mono", ui-monospace, Menlo, monospace';
   let canvas, ctx, nodes = [], links = [], packets = [], pops = [], w = 0, h = 0, raf = 0, last = 0, running = false;
+  // telemetry: rolling window of finished requests
+  let done = [], tmTimer = 0;
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function resize() {
@@ -20,15 +24,17 @@ window.SDQ = window.SDQ || {};
     build();
   }
 
+  // place nodes on a loose grid so the diagram reads as architecture, not confetti
   function build() {
-    nodes = []; links = []; packets = [];
-    const count = Math.max(8, Math.min(22, Math.round(w * h / 26000)));
-    for (let i = 0; i < count; i++) {
-      nodes.push({
-        x: 30 + Math.random() * (w - 60), y: 24 + Math.random() * (h - 48),
-        vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6,
-        icon: ICONS[i % ICONS.length], heat: 0
-      });
+    nodes = []; links = []; packets = []; pops = [];
+    const cols = Math.max(3, Math.round(w / 170)), rows = Math.max(3, Math.round(h / 120));
+    const cw = w / cols, rh = h / rows;
+    let k = 0;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      if (Math.random() < 0.38) continue;
+      const label = LABELS[k++ % LABELS.length];
+      nodes.push({ x: cw * (c + 0.5) + (Math.random() - 0.5) * cw * 0.3, y: rh * (r + 0.5) + (Math.random() - 0.5) * rh * 0.3,
+        label, wd: 14 + label.length * 7, heat: 0, down: 0 });
     }
     for (let i = 0; i < nodes.length; i++) {
       const near = nodes.map((n, j) => ({ j, d: Math.hypot(n.x - nodes[i].x, n.y - nodes[i].y) }))
@@ -37,82 +43,85 @@ window.SDQ = window.SDQ || {};
     }
   }
 
+  // orthogonal route between two nodes (horizontal, then vertical)
+  function at(a, b, t) {
+    const dx = Math.abs(b.x - a.x), dy = Math.abs(b.y - a.y), len = dx + dy || 1, s = t * len;
+    return s <= dx ? { x: a.x + Math.sign(b.x - a.x) * s, y: a.y } : { x: b.x, y: a.y + Math.sign(b.y - a.y) * (s - dx) };
+  }
+
   function spawn() {
     if (!links.length) return;
     const l = links[Math.floor(Math.random() * links.length)];
     const fwd = Math.random() < 0.5;
-    packets.push({ a: fwd ? l.a : l.b, b: fwd ? l.b : l.a, t: 0, speed: 0.35 + Math.random() * 0.5, color: COLORS[Math.floor(Math.random() * COLORS.length)], bad: Math.random() < 0.06 });
+    const a = fwd ? l.a : l.b, b = fwd ? l.b : l.a;
+    const len = Math.abs(nodes[a].x - nodes[b].x) + Math.abs(nodes[a].y - nodes[b].y);
+    packets.push({ a, b, t: 0, speed: (90 + Math.random() * 120) / Math.max(60, len), born: performance.now(), bad: Math.random() < 0.04 || nodes[b].down > 0 });
   }
 
   function frame(now) {
-    if (!running) return;
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
     last = now;
     ctx.clearRect(0, 0, w, h);
 
-    for (const n of nodes) {
-      n.x += n.vx * dt; n.y += n.vy * dt;
-      if (n.x < 20 || n.x > w - 20) n.vx *= -1;
-      if (n.y < 20 || n.y > h - 20) n.vy *= -1;
-      n.heat = Math.max(0, n.heat - dt);
-    }
-    ctx.lineWidth = 1;
+    // links
+    ctx.lineWidth = 1; ctx.strokeStyle = "rgba(120,150,200,0.18)";
     for (const l of links) {
       const a = nodes[l.a], b = nodes[l.b];
-      ctx.strokeStyle = "rgba(120,150,210,0.16)";
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
     }
-    if (Math.random() < dt * 14) spawn();
+    // occasionally a node goes down for a moment
+    if (Math.random() < dt * 0.15 && nodes.length) nodes[Math.floor(Math.random() * nodes.length)].down = 2.5;
+
+    if (running && Math.random() < dt * 18) spawn();
     const keep = [];
     for (const p of packets) {
       p.t += p.speed * dt;
       const a = nodes[p.a], b = nodes[p.b];
-      const x = a.x + (b.x - a.x) * p.t, y = a.y + (b.y - a.y) * p.t;
-      if (p.bad && p.t > 0.6) { pops.push({ x, y, age: 0 }); continue; }
-      if (p.t >= 1) { b.heat = 0.4; continue; }
-      // glowing trail
-      const tx = a.x + (b.x - a.x) * Math.max(0, p.t - 0.08), ty = a.y + (b.y - a.y) * Math.max(0, p.t - 0.08);
-      const g = ctx.createLinearGradient(tx, ty, x, y);
-      g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, p.bad ? "#ef4444" : p.color);
-      ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(x, y); ctx.stroke();
-      ctx.fillStyle = p.bad ? "#ef4444" : p.color;
-      ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 12;
-      ctx.beginPath(); ctx.arc(x, y, 3.2, 0, Math.PI * 2); ctx.fill();
-      ctx.shadowBlur = 0;
+      if (p.bad && p.t > 0.7) { const q = at(a, b, p.t); pops.push({ x: q.x, y: q.y, age: 0 }); done.push({ ms: now - p.born, bad: true, at: now }); continue; }
+      if (p.t >= 1) { b.heat = 0.35; done.push({ ms: now - p.born, bad: false, at: now }); continue; }
+      const q = at(a, b, p.t);
+      ctx.fillStyle = p.bad ? FAULT : FLOW;
+      ctx.fillRect(q.x - 2.5, q.y - 2.5, 5, 5);
       keep.push(p);
     }
     packets = keep;
 
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    // nodes: small labelled boxes like an architecture diagram
+    ctx.font = MONO; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     for (const n of nodes) {
-      ctx.fillStyle = n.heat > 0 ? "rgba(56,189,248,0.25)" : "rgba(26,37,64,0.85)";
-      ctx.strokeStyle = n.heat > 0 ? "rgba(56,189,248,0.8)" : "rgba(90,115,170,0.45)";
-      ctx.lineWidth = 1.5;
-      roundRect(n.x - 17, n.y - 17, 34, 34, 9);
-      ctx.fill(); ctx.stroke();
-      ctx.font = "17px system-ui, sans-serif";
-      ctx.globalAlpha = 0.85;
-      ctx.fillText(n.icon, n.x, n.y + 1);
-      ctx.globalAlpha = 1;
+      n.heat = Math.max(0, n.heat - dt); n.down = Math.max(0, n.down - dt);
+      const x = n.x - n.wd / 2, y = n.y - 11;
+      ctx.fillStyle = "#0f1724";
+      ctx.strokeStyle = n.down ? FAULT : n.heat > 0 ? FLOW : "rgba(120,150,200,0.38)";
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.rect(x + 0.5, y + 0.5, n.wd, 22); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = n.down ? FAULT : "rgba(200,214,235,0.7)";
+      ctx.fillText(n.label, n.x, n.y + 1);
     }
+    // failed requests
     const pk = [];
     for (const p of pops) {
       p.age += dt;
-      ctx.globalAlpha = Math.max(0, 1 - p.age / 0.8);
-      ctx.font = "16px system-ui, sans-serif";
-      ctx.fillText("🔥", p.x, p.y - p.age * 30);
+      ctx.globalAlpha = Math.max(0, 1 - p.age / 0.9);
+      ctx.fillStyle = FAULT;
+      ctx.fillText("503", p.x, p.y - 10 - p.age * 18);
       ctx.globalAlpha = 1;
-      if (p.age < 0.8) pk.push(p);
+      if (p.age < 0.9) pk.push(p);
     }
     pops = pk;
-    raf = requestAnimationFrame(frame);
+    if (running) raf = requestAnimationFrame(frame);
   }
 
-  function roundRect(x, y, wd, ht, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y); ctx.arcTo(x + wd, y, x + wd, y + ht, r); ctx.arcTo(x + wd, y + ht, x, y + ht, r);
-    ctx.arcTo(x, y + ht, x, y, r); ctx.arcTo(x, y, x + wd, y, r); ctx.closePath();
+  function telemetry() {
+    const now = performance.now();
+    done = done.filter(d => now - d.at < 5000);
+    const ok = done.filter(d => !d.bad).map(d => d.ms).sort((a, b) => a - b);
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    // scale the toy numbers up so they read like a real service
+    set("tm-rps", Math.round(done.length / 5 * 137).toLocaleString("en-US"));
+    set("tm-p99", (ok.length ? Math.round(ok[Math.floor(ok.length * 0.99)] / 9) : 0) + " ms");
+    set("tm-err", (done.length ? 100 * done.filter(d => d.bad).length / done.length : 0).toFixed(1) + "%");
+    set("tm-nodes", `${nodes.filter(n => !n.down).length}/${nodes.length} up`);
   }
 
   SDQ.Hero = {
@@ -121,12 +130,13 @@ window.SDQ = window.SDQ || {};
       if (!canvas || !canvas.getContext) return;
       ctx = canvas.getContext("2d");
       resize();
-      if (reduced) { running = true; frame(performance.now()); running = false; return; }
+      if (reduced) { frame(performance.now()); telemetry(); return; }
       if (running) return;
       running = true; last = performance.now();
       raf = requestAnimationFrame(frame);
+      tmTimer = setInterval(telemetry, 700);
     },
-    stop() { running = false; cancelAnimationFrame(raf); }
+    stop() { running = false; cancelAnimationFrame(raf); clearInterval(tmTimer); }
   };
   window.addEventListener("resize", () => { if (canvas && running) resize(); });
 })();

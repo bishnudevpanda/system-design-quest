@@ -168,22 +168,27 @@ window.SDQ = window.SDQ || {};
     RANKS.forEach((r, i) => { if (total >= r.stars) ri = i; });
     const rank = RANKS[ri], nextRank = RANKS[ri + 1];
     const pct = nextRank ? Math.round(100 * (total - rank.stars) / (nextRank.stars - rank.stars)) : 100;
+    const SEG = 20, on = Math.round(SEG * pct / 100);
     $("#player-card").innerHTML = `
-      <div class="pc-rank"><span class="pc-badge">${rank.icon}</span><div><div class="pc-label">Your rank</div><div class="pc-name">${rank.name}</div></div></div>
-      <div class="xp"><div class="xp-fill" style="width:${pct}%"></div></div>
-      <div class="pc-next">${nextRank ? `${nextRank.stars - total} ⭐ to <b>${nextRank.icon} ${nextRank.name}</b>` : "Max rank reached! 🎉"}</div>
+      <div class="pc-head"><span>Your progress</span><b>${Math.round(100 * done / order.length)}% complete</b></div>
+      <div class="pc-body">
+        <div class="pc-rank"><span class="pc-badge" aria-hidden="true">${rank.icon}</span><div><div class="pc-label">Rank</div><div class="pc-name">${rank.name}</div></div></div>
+        <div class="xp" role="img" aria-label="${pct}% of the way to the next rank">${Array.from({ length: SEG }, (_, k) => `<i class="${k < on ? "on" : ""}"></i>`).join("")}</div>
+        <div class="pc-next">${nextRank ? `${nextRank.stars - total} more stars to <b>${nextRank.name}</b>` : "Top rank reached."}</div>
+      </div>
       <div class="pc-stats">
-        <div><b>${total}</b><span>⭐ / ${maxStars}</span></div>
-        <div><b>${done}</b><span>levels / ${order.length}</span></div>
-        <div><b>${SDQ.Save.data.cards.length}</b><span>🃏 cards</span></div>
-        <div><b>${SDQ.Save.questCount()}</b><span>🎖️ badges</span></div>
+        <div><b>${total}</b><span>Stars</span></div>
+        <div><b>${done}</b><span>Levels</span></div>
+        <div><b>${SDQ.Save.data.cards.length}</b><span>Cards</span></div>
+        <div><b>${SDQ.Save.questCount()}</b><span>Badges</span></div>
       </div>`;
+    const hc = $("#hero-count"); if (hc) hc.textContent = ` · ${order.length} levels · ${maxStars} stars`;
 
     // play button
     const nextInfo = nextId && itemInfo(nextId);
     $("#play-next").textContent = nextInfo
-      ? (SDQ.BOSSES[nextId] && !nextInfo.mini ? "👑 Boss: " : "Level " + nextInfo.num + ": ") + nextInfo.title
-      : "All done! Replay for ⭐⭐⭐";
+      ? (SDQ.BOSSES[nextId] && !nextInfo.mini ? "Boss › " : "Next › " + nextInfo.num + " ") + nextInfo.title
+      : "All cleared › replay for 3 stars";
     $("#btn-play").onclick = () => openItem(nextId || order[0]);
 
     const root = $("#worlds");
@@ -198,22 +203,27 @@ window.SDQ = window.SDQ || {};
       sec.className = "world" + (worldLocked ? " locked" : "");
       sec.style.setProperty("--wa", theme.a);
       sec.style.setProperty("--wb", theme.b);
-      sec.style.animationDelay = (wi * 0.08) + "s";
+      const cleared = !worldLocked && doneCount === playable.length;
+      const active = !worldLocked && !cleared && playable.includes(nextId);
+      const state = worldLocked ? `<span class="world-state">Locked</span>` : cleared ? `<span class="world-state cleared">Cleared</span>` : active ? `<span class="world-state active">In progress</span>` : "";
+      const readiness = w.id === 6 ? (() => { const r = SDQ.Save.readiness(); return `<div class="world-readiness">Interview readiness: <b>${r.count ? r.score + "/100" : "not measured yet"}</b>${r.count ? ` · practise next: <b>${({ requirements: "Requirements", estimation: "Estimation", design: "High-level design", deepdive: "Deep dive", tradeoffs: "Trade-offs", communication: "Communication" })[r.weakest]}</b>` : " · finish a mock interview to get your score"}</div>`; })() : "";
       sec.innerHTML = `
-        <div class="world-head">
-          <div class="world-num">${String(w.id).padStart(2, "0")}</div>
-          <div class="world-titles">
-            <div class="world-kicker">${theme.icon} World ${w.id}${worldLocked ? " · 🔒 locked" : doneCount === playable.length ? " · ✅ cleared" : ""}</div>
-            <h2>${w.title.replace(/^World \d+:\s*/, "")}</h2>
-            <p class="muted">${w.desc}</p>${w.id === 6 ? (() => { const r = SDQ.Save.readiness(); return `<div class="world-readiness">🎯 Interview readiness: <b>${r.count ? r.score + "/100" : "not measured yet"}</b>${r.count ? ` · practise next: <b>${({ requirements: "Requirements", estimation: "Estimation", design: "High-level design", deepdive: "Deep dive", tradeoffs: "Trade-offs", communication: "Communication" })[r.weakest]}</b>` : " · finish a mock interview to get your score"}</div>`; })() : ""}
+        <div class="world-num"><small>World</small>${String(w.id).padStart(2, "0")}</div>
+        <div class="world-main">
+          <div class="world-head">
+            <div class="world-titles">
+              <h2>${w.title.replace(/^World \d+:\s*/, "")}${state}</h2>
+              <p>${w.desc}</p>${readiness}
+            </div>
+            <div class="world-prog">
+              <div class="wp-nums"><span><b>${doneCount}</b>/${playable.length} levels</span><span>★ <b>${wStars}</b>/${playable.length * 3}</span></div>
+              <div class="wp-bar" role="img" aria-label="${doneCount} of ${playable.length} levels done">${playable.map(id => `<i class="${isDone(id) ? "on" : ""}"></i>`).join("")}</div>
+            </div>
           </div>
-          <div class="world-prog">
-            <div class="wp-nums"><b>${doneCount}</b>/${playable.length} · ⭐ ${wStars}/${playable.length * 3}</div>
-            <div class="wp-bar"><div style="width:${playable.length ? 100 * doneCount / playable.length : 0}%"></div></div>
-          </div>
-        </div>
-        <div class="track"><svg class="track-line" aria-hidden="true"></svg><div class="track-nodes"></div></div>`;
+          <div class="track"><svg class="track-line" aria-hidden="true"></svg><div class="track-nodes"></div></div>
+        </div>`;
       const track = sec.querySelector(".track-nodes");
+      track.style.setProperty("--n", w.items.length);
       w.items.forEach((id, i) => {
         const info = itemInfo(id);
         const isBoss = id.startsWith("boss");
@@ -221,7 +231,7 @@ window.SDQ = window.SDQ || {};
         b.style.setProperty("--i", i);
         if (!info) {
           b.className = "stop soon" + (isBoss ? " boss" : "");
-          b.innerHTML = `<span class="orb">${isBoss ? "👑" : id}</span><span class="stop-title">${SDQ.COMING_SOON[id] || (isBoss ? "Boss" : "Coming soon")}</span><span class="stop-sub">coming later</span>`;
+          b.innerHTML = `<span class="orb">${isBoss ? "BOSS" : id}</span><span class="stop-title">${SDQ.COMING_SOON[id] || (isBoss ? "Boss" : "Coming soon")}</span><span class="stop-sub">Planned</span>`;
           b.onclick = () => toast("This level is planned for a later version. It won't block your progress.");
           track.appendChild(b);
           return;
@@ -234,8 +244,9 @@ window.SDQ = window.SDQ || {};
         b.className = "stop" + (bossLike ? " boss" : "") + (save.completed ? " done" : "") + (id === nextId ? " next" : "") + (unlocked ? "" : " locked");
         b.disabled = !unlocked;
         b.title = info.title;
-        const orb = !unlocked ? "🔒" : info.icon || (bossLike ? "👑" : info.num);
-        b.innerHTML = `${id === nextId ? `<span class="go-tag">▶ PLAY</span>` : ""}${review ? `<span class="review" title="Time for a quick review">🔁</span>` : ""}
+        const LOCK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
+        const orb = !unlocked ? LOCK : info.icon || (bossLike ? "BOSS" : info.num);
+        b.innerHTML = `${id === nextId ? `<span class="go-tag">YOU ARE HERE</span>` : ""}${review ? `<span class="review" title="Time for a quick review">🔁</span>` : ""}
           <span class="orb">${orb}</span>
           <span class="stop-title">${info.title}</span>
           <span class="stop-stars">${[0, 1, 2].map(k => `<i class="${k < stars ? "on" : ""}">★</i>`).join("")}</span>`;
@@ -258,24 +269,24 @@ window.SDQ = window.SDQ || {};
       svg.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
       const pts = [...tr.querySelectorAll(".orb")].map(o => {
         const r = o.getBoundingClientRect();
-        return { x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top };
+        const st = o.closest(".stop").getBoundingClientRect();
+        return { x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top, top: st.top - box.top };
       });
       if (pts.length < 2) { svg.innerHTML = ""; return; }
+      // straight line along a row; when the row wraps, route round the labels:
+      // out to the right edge, back along the gap between rows, in from the left
+      const seg = (a, b) => {
+        if (Math.abs(a.y - b.y) < 20) return ` L${b.x},${b.y}`;
+        const xr = Math.min(box.width - 2, a.x + 60), xl = Math.max(2, b.x - 60), gy = b.top - 9;
+        return ` L${xr},${a.y} L${xr},${gy} L${xl},${gy} L${xl},${b.y} L${b.x},${b.y}`;
+      };
       let d = `M${pts[0].x},${pts[0].y}`;
-      for (let i = 1; i < pts.length; i++) {
-        const a = pts[i - 1], b = pts[i];
-        const mx = (a.x + b.x) / 2;
-        d += ` C${mx},${a.y} ${mx},${b.y} ${b.x},${b.y}`;
-      }
+      for (let i = 1; i < pts.length; i++) d += seg(pts[i - 1], pts[i]);
       // how far along the road the player has got
       const stops = [...tr.querySelectorAll(".stop")];
       const reached = stops.reduce((n, s, i) => (s.classList.contains("done") || s.classList.contains("next")) ? i : n, 0);
       let d2 = `M${pts[0].x},${pts[0].y}`;
-      for (let i = 1; i <= reached; i++) {
-        const a = pts[i - 1], b = pts[i];
-        const mx = (a.x + b.x) / 2;
-        d2 += ` C${mx},${a.y} ${mx},${b.y} ${b.x},${b.y}`;
-      }
+      for (let i = 1; i <= reached; i++) d2 += seg(pts[i - 1], pts[i]);
       svg.innerHTML = `<path class="road" d="${d}"/><path class="road-dash" d="${d}"/>${reached > 0 ? `<path class="road-done" d="${d2}"/>` : ""}`;
     });
   }
