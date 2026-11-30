@@ -90,7 +90,7 @@ Levels 2.2, 2.6 and 2.7 show as "coming later" on the map. They never block prog
 
 **Side quests:** 12 optional extras (🎬 Side quests button on the map, or offered after a level): a short YouTube video played in the standard player with the creator credited (plus a "Watch on YouTube" link), free reading links, and a 3-question quiz that earns a 🎖️ badge. Edit them in `js/data/sidequests.js`. YouTube usually only plays embedded videos on the online version; when you open the game from your computer, use "Watch on YouTube".
 
-**Sound:** every sound is generated in the browser (no sound files). The 🔊 button in the bottom-left corner mutes it, and the setting is remembered.
+**Sound & music:** every sound is generated in the browser (no sound files). There are two original background tracks, *Packet Drift* (calm lo-fi) and *Load Spike* (driving synthwave), written note by note in `js/music.js` and played by a small built-in synthesizer, so there is no copyrighted music. The 🎵 button in the bottom-left corner opens the settings: mute everything, music on/off, **Play all** (every track on loop) or pick one track to repeat, skip to the next track, and separate volume sliders for music and sound effects. All settings are remembered.
 
 **Not built yet (planned):** the AI interviewer (the boss interviews and mocks check typed answers for key ideas for now, because the game runs offline).
 
@@ -127,7 +127,9 @@ system-design-quest/
     │   ├── mocks.js      ← World 6 mock interviews + design-based follow-up questions
     │   └── sidequests.js ← side quest videos, links and quizzes
     ├── storage.js        ← saving progress + concept strength scores
-    ├── sfx.js            ← sound effects (made in the browser) + mute button
+    ├── sfx.js            ← audio engine + sound effects (made in the browser)
+    ├── music.js          ← the two background music tracks + player
+    ├── soundpanel.js     ← sound & music settings panel
     ├── quests.js         ← side quest screens and quizzes
     ├── sim.js            ← the traffic simulation
     ├── editor.js         ← the drag-and-drop canvas

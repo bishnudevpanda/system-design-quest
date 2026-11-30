@@ -287,6 +287,7 @@ window.SDQ = window.SDQ || {};
         const adType = addon.getAttribute("data-addon");
         n.addons = n.addons.filter(a => a !== adType);
         this.toast(`${SDQ.COMPONENTS[adType].name} removed.`);
+        SDQ.Sfx && SDQ.Sfx.play("remove");
         this.render(); this.changed();
         return;
       }
@@ -434,13 +435,14 @@ window.SDQ = window.SDQ || {};
       if (this.sel.kind === "node") {
         const n = this.node(this.sel.id);
         if (!n) return;
-        if (n.fixed) return this.toast("This part belongs to the level, so it can't be removed.");
+        if (n.fixed) { SDQ.Sfx && SDQ.Sfx.play("deny"); return this.toast("This part belongs to the level, so it can't be removed."); }
         this.design.nodes = this.design.nodes.filter(x => x.id !== n.id);
         this.design.edges = this.design.edges.filter(e => e.from !== n.id && e.to !== n.id);
       } else {
         this.design.edges.splice(this.sel.id, 1);
       }
       this.sel = null;
+      SDQ.Sfx && SDQ.Sfx.play("remove");
       this.render();
       this.changed();
     }

@@ -12,6 +12,8 @@ window.SDQ = window.SDQ || {};
 
   // ---------------- basics ----------------
   function showScreen(id) {
+    const cur = document.querySelector(".screen.active");
+    if (cur && cur.id !== id) SDQ.Sfx && SDQ.Sfx.play("page");
     document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id));
     window.scrollTo(0, 0);
     if (SDQ.Hero) { if (id === "screen-map") SDQ.Hero.start(); else SDQ.Hero.stop(); }
@@ -101,6 +103,7 @@ window.SDQ = window.SDQ || {};
   function conceptFlow(cid, difficulty, done, doneLabel) {
     const c = SDQ.CONCEPTS[cid];
     SDQ.Save.addCard(cid);
+    SDQ.Sfx && SDQ.Sfx.play("card");
     const card = openModal(conceptCardHTML(cid) + `<div class="actions"><button class="btn primary" data-a="next">${c.explain ? "Explain it back ➜" : (doneLabel || "Continue ➜")}</button></div>`);
     card.querySelector('[data-a="next"]').onclick = () => {
       if (!c.explain) { closeModal(); done(); return; }
@@ -232,7 +235,7 @@ window.SDQ = window.SDQ || {};
         if (!info) {
           b.className = "stop soon" + (isBoss ? " boss" : "");
           b.innerHTML = `<span class="orb">${isBoss ? "BOSS" : id}</span><span class="stop-title">${SDQ.COMING_SOON[id] || (isBoss ? "Boss" : "Coming soon")}</span><span class="stop-sub">Planned</span>`;
-          b.onclick = () => toast("This level is planned for a later version. It won't block your progress.");
+          b.onclick = () => { SDQ.Sfx && SDQ.Sfx.play("deny"); toast("This level is planned for a later version. It won't block your progress."); };
           track.appendChild(b);
           return;
         }
@@ -357,7 +360,7 @@ window.SDQ = window.SDQ || {};
       $("#btn-brief").onclick = () => this.showBrief();
       $("#btn-hint").onclick = () => this.hint();
       $("#btn-reset-design").onclick = () => {
-        if (this.sim) return toast("Press ■ Stop first.");
+        if (this.sim) { SDQ.Sfx && SDQ.Sfx.play("deny"); return toast("Press ■ Stop first."); }
         this.design = presetDesign(this.level);
         this.editor.load(this.level, this.design);
         this.onDesignChange();
@@ -448,7 +451,7 @@ window.SDQ = window.SDQ || {};
     bindToolDrag(div, type, open) {
       div.addEventListener("pointerdown", (e) => {
         e.preventDefault();
-        if (!open) { toast("🔒 Press ▶ Run first to discover what's missing."); return; }
+        if (!open) { SDQ.Sfx && SDQ.Sfx.play("deny"); toast("🔒 Press ▶ Run first to discover what's missing."); return; }
         const start = { x: e.clientX, y: e.clientY };
         let ghost = null;
         const move = (ev) => {
@@ -583,6 +586,7 @@ window.SDQ = window.SDQ || {};
     hint() {
       const hints = this.level.hints || [];
       if (!hints.length) return toast("No hints for this one. You've got this!");
+      SDQ.Sfx && SDQ.Sfx.play("hint");
       const i = this.hintIdx % hints.length;
       this.hintIdx++;
       this.hintsUsed++;
@@ -620,7 +624,7 @@ window.SDQ = window.SDQ || {};
       this.last = performance.now();
       this.goalTimer = 0;
       this.sfxCrashes = 0;
-      SDQ.Sfx && SDQ.Sfx.play("whoosh");
+      SDQ.Sfx && SDQ.Sfx.play("start");
       const loop = (now) => {
         if (!this.sim) return;
         const dt = Math.min(0.05, (now - this.last) / 1000);
@@ -659,6 +663,7 @@ window.SDQ = window.SDQ || {};
       this.renderMeters(null);
       this.renderGoals(null);
       this.updateCoach();
+      if (!silent) SDQ.Sfx && SDQ.Sfx.play("stop");
       if (!silent) toast("Stopped. Change your design and press ▶ Run again.");
     },
 
@@ -748,6 +753,7 @@ window.SDQ = window.SDQ || {};
     },
 
     firstRunModal(m, newly) {
+      SDQ.Sfx && SDQ.Sfx.play("unlock");
       const lvl = this.level;
       const diag = this.diagnose(m, this.evaluate(m)).map(d => `<div class="diag">${d}</div>`).join("");
       const unlocks = newly.map(t => {
@@ -779,6 +785,7 @@ window.SDQ = window.SDQ || {};
       const lvl = this.level;
       const stars = res.stars;
       SDQ.Sfx && SDQ.Sfx.play("chime");
+      SDQ.Sfx && SDQ.Sfx.stars(stars, 0.2);
       const row = (ok, text) => `<li>${ok ? "✅" : "❌"} ${text}</li>`;
       const bonusTxt = (lvl.bonus || []).map(b => b.label).join(", ");
       if (this.opts.onDone) {

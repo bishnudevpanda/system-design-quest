@@ -35,6 +35,7 @@ window.SDQ = window.SDQ || {};
       $("#boss-title").textContent = (this.boss.mini ? "🧮 Level " + this.boss.num + ": " : (this.boss.icon || "👑") + " ") + this.boss.title;
       $("#btn-boss-back").onclick = () => { U().renderMap(); U().showScreen("screen-map"); };
       U().showScreen("screen-boss");
+      SDQ.Sfx && SDQ.Sfx.play("boss", 0.1);
       this.renderSteps();
       this.panel(`<div class="kicker">${this.boss.mini ? "Level " + this.boss.num : this.boss.icon ? "Real-world boss " + this.boss.num : "Boss"} · World ${this.boss.world}</div><h2>${this.boss.title}</h2>
         <p class="brief-story">${this.boss.intro}</p>
@@ -96,7 +97,7 @@ window.SDQ = window.SDQ || {};
           if (picked.includes(i)) continue;
           const b = document.createElement("button");
           b.className = "choice"; b.textContent = st.steps[i];
-          b.onclick = () => { picked.push(i); fb.innerHTML = ""; draw(); };
+          b.onclick = () => { picked.push(i); fb.innerHTML = ""; SDQ.Sfx && SDQ.Sfx.play("click"); draw(); };
           pool.appendChild(b);
         }
         list.innerHTML = "";
@@ -117,6 +118,7 @@ window.SDQ = window.SDQ || {};
         attempts++;
         const right = picked.filter((i, pos) => i === pos).length;
         draw(true);
+        SDQ.Sfx && SDQ.Sfx.play(right === st.steps.length ? "correct" : "wrong");
         if (right === st.steps.length) {
           fb.innerHTML = `<div class="feedback good">🎉 Perfect order${attempts === 1 ? " on the first try" : ""}! That's the whole journey of a request.</div>`;
           this.record(st, attempts === 1 ? 1 : attempts === 2 ? 0.75 : 0.5);
@@ -165,6 +167,7 @@ window.SDQ = window.SDQ || {};
         });
         const bad = picked.size - good;
         const score = (good - bad * 0.5) / Math.min(st.pick, goodTotal);
+        SDQ.Sfx && SDQ.Sfx.play(score >= 0.75 ? "correct" : "wrong");
         root.querySelector("#q-fb").innerHTML = `<div class="feedback ${score >= 0.75 ? "good" : "ok"}">${score >= 0.75 ? "🎯 Great questions! Interviewers love candidates who pin down the requirements first." : "👍 Some useful answers. Next time, focus on <b>how big</b> the system is and <b>what matters most</b>, not on looks or tools."}<br><br>${st.summary}</div>`;
         this.record(st, score);
         this.continueBtn(root);
@@ -186,6 +189,7 @@ window.SDQ = window.SDQ || {};
           b.onclick = () => {
             grid.querySelectorAll("button").forEach((x, j) => { x.disabled = true; if (j === q.answer) x.classList.add("right"); });
             if (i === q.answer) right++; else b.classList.add("wrong");
+            SDQ.Sfx && SDQ.Sfx.play(i === q.answer ? "correct" : "wrong");
             mc.querySelector(".mc-fb").innerHTML = `<div class="feedback ${i === q.answer ? "good" : "ok"}">${i === q.answer ? "✅ Correct!" : "Not quite."} ${q.why}</div>`;
             const actions = root.querySelector(".actions");
             actions.innerHTML = `<button class="btn primary">${qi < st.questions.length - 1 ? "Next question ➜" : "Next step ➜"}</button>`;
@@ -242,6 +246,7 @@ window.SDQ = window.SDQ || {};
         const text = ta.value.trim();
         if (text.length < 8) return U().toast("Write a bit more first ✍️");
         say("me", U().esc(text));
+        SDQ.Sfx && SDQ.Sfx.play("send");
         this.typed.push(text);
         const q = st.questions[qi];
         const hits = U().checkKeywords(text, q.groups);
@@ -254,6 +259,7 @@ window.SDQ = window.SDQ || {};
         if (missed.length) reply += `<br><span class="tiny">💭 Could also mention: ${missed.join(", ")}</span>`;
         if (q.model) reply += `<br><span class="tiny muted">A strong answer: ${q.model}</span>`;
         say("them", reply);
+        SDQ.Sfx && SDQ.Sfx.play(n === q.groups.length ? "correct" : "reply", 0.15);
         qi++;
         if (qi < st.questions.length) setTimeout(ask, 400);
         else {
@@ -278,6 +284,8 @@ window.SDQ = window.SDQ || {};
         const fmt = (x) => Math.floor(Math.abs(x) / 60) + ":" + String(Math.abs(x) % 60).padStart(2, "0");
         el.textContent = left >= 0 ? `⏱ ${fmt(left)} left for this step` : `⏱ ${fmt(left)} over time`;
         el.classList.toggle("over", left < 0);
+        if (left > 0 && left <= 10) SDQ.Sfx && SDQ.Sfx.play("tick");
+        if (left === 0) SDQ.Sfx && SDQ.Sfx.play("alarm");
       };
       tick();
       this.timerId = setInterval(tick, 1000);
@@ -321,6 +329,8 @@ window.SDQ = window.SDQ || {};
         count++;
         this.typed.push(text);
         say("me", U().esc(text));
+        SDQ.Sfx && SDQ.Sfx.play("send");
+        SDQ.Sfx && SDQ.Sfx.play("reply", 0.2);
         const hits = U().checkKeywords(text, st.topics);
         const t = st.topics.find((x, i) => hits[i] && !asked.has(x)) || st.topics.find((x, i) => hits[i]);
         if (t) { const fresh = !asked.has(t); asked.add(t); say("them", (fresh ? "" : "As I said: ") + t.a); }
